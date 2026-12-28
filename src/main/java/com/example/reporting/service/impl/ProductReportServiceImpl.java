@@ -38,20 +38,30 @@ public class ProductReportServiceImpl implements ProductReportService {
         // Fetch product information from Product Service to resolve prices if missing
         ExternalProductDto product = productServiceClient.getProductById(productId, bearerToken);
 
-        BigDecimal unitPrice = request.getUnitPrice() != null
-                ? request.getUnitPrice()
-                : (product != null && product.getUnitPrice() != null ? product.getUnitPrice() : BigDecimal.ZERO);
-
-        BigDecimal costPrice = request.getCostPrice() != null
-                ? request.getCostPrice()
-                : (product != null && product.getCostPrice() != null ? product.getCostPrice() : BigDecimal.ZERO);
-
         int quantity = (request.getTotalSold() != null && request.getTotalSold() > 0)
                 ? request.getTotalSold()
                 : 1;
 
-        BigDecimal revenue = BigDecimal.valueOf(quantity).multiply(unitPrice).setScale(2, RoundingMode.HALF_UP);
-        BigDecimal cost = BigDecimal.valueOf(quantity).multiply(costPrice).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal revenue;
+        if (request.getUnitPrice() != null) {
+            revenue = BigDecimal.valueOf(quantity).multiply(request.getUnitPrice()).setScale(2, RoundingMode.HALF_UP);
+        } else if (request.getRevenue() != null) {
+            revenue = request.getRevenue().setScale(2, RoundingMode.HALF_UP);
+        } else {
+            BigDecimal resolvedUnitPrice = (product != null && product.getUnitPrice() != null) ? product.getUnitPrice() : BigDecimal.ZERO;
+            revenue = BigDecimal.valueOf(quantity).multiply(resolvedUnitPrice).setScale(2, RoundingMode.HALF_UP);
+        }
+
+        BigDecimal cost;
+        if (request.getCostPrice() != null) {
+            cost = BigDecimal.valueOf(quantity).multiply(request.getCostPrice()).setScale(2, RoundingMode.HALF_UP);
+        } else if (request.getCost() != null) {
+            cost = request.getCost().setScale(2, RoundingMode.HALF_UP);
+        } else {
+            BigDecimal resolvedCostPrice = (product != null && product.getCostPrice() != null) ? product.getCostPrice() : BigDecimal.ZERO;
+            cost = BigDecimal.valueOf(quantity).multiply(resolvedCostPrice).setScale(2, RoundingMode.HALF_UP);
+        }
+
         BigDecimal profit = revenue.subtract(cost).setScale(2, RoundingMode.HALF_UP);
 
         ProductReport report = ProductReport.builder()

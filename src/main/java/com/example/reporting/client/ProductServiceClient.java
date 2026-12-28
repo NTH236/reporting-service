@@ -3,11 +3,12 @@ package com.example.reporting.client;
 import com.example.reporting.dto.ExternalProductDto;
 import com.example.reporting.exception.ProductNotFoundException;
 import com.example.reporting.exception.ServiceUnavailableException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -23,6 +24,7 @@ import java.util.List;
 public class ProductServiceClient {
 
     private final RestClient productRestClient;
+    private final ObjectMapper objectMapper;
 
     public ExternalProductDto getProductById(Long productId, String bearerToken) {
         log.debug("Fetching product ID: {} from Product Service", productId);
@@ -31,10 +33,11 @@ public class ProductServiceClient {
                     .uri("/products/{productId}", productId);
 
             if (bearerToken != null && !bearerToken.isBlank()) {
-                request.header(HttpHeaders.AUTHORIZATION, bearerToken);
+                String headerVal = bearerToken.startsWith("Bearer ") ? bearerToken : "Bearer " + bearerToken;
+                request.header(HttpHeaders.AUTHORIZATION, headerVal);
             }
 
-            return request.retrieve()
+            String rawJson = request.retrieve()
                     .onStatus(status -> status.value() == 404, (req, res) -> {
                         log.warn("Product ID: {} not found in Product Service", productId);
                         throw new ProductNotFoundException(productId);
@@ -43,7 +46,15 @@ public class ProductServiceClient {
                         log.error("Product Service returned 5xx server error: {}", res.getStatusCode());
                         throw new ServiceUnavailableException("Product Service", "Internal server error: " + res.getStatusCode());
                     })
-                    .body(ExternalProductDto.class);
+                    .body(String.class);
+
+            if (rawJson == null || rawJson.isBlank()) {
+                throw new ProductNotFoundException(productId);
+            }
+
+            JsonNode root = objectMapper.readTree(rawJson);
+            JsonNode payload = root.has("data") && !root.get("data").isNull() ? root.get("data") : root;
+            return objectMapper.treeToValue(payload, ExternalProductDto.class);
         } catch (ProductNotFoundException e) {
             throw e;
         } catch (HttpClientErrorException.NotFound e) {
@@ -66,11 +77,18 @@ public class ProductServiceClient {
                     .uri("/products");
 
             if (bearerToken != null && !bearerToken.isBlank()) {
-                request.header(HttpHeaders.AUTHORIZATION, bearerToken);
+                String headerVal = bearerToken.startsWith("Bearer ") ? bearerToken : "Bearer " + bearerToken;
+                request.header(HttpHeaders.AUTHORIZATION, headerVal);
             }
 
-            List<ExternalProductDto> products = request.retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            String rawJson = request.retrieve().body(String.class);
+            if (rawJson == null || rawJson.isBlank()) {
+                return Collections.emptyList();
+            }
+
+            JsonNode root = objectMapper.readTree(rawJson);
+            JsonNode payload = root.has("data") && !root.get("data").isNull() ? root.get("data") : root;
+            List<ExternalProductDto> products = objectMapper.convertValue(payload, new TypeReference<>() {});
             return products != null ? products : Collections.emptyList();
         } catch (ResourceAccessException e) {
             log.error("Failed to connect to Product Service: {}", e.getMessage());
@@ -81,4 +99,3 @@ public class ProductServiceClient {
         }
     }
 }
-

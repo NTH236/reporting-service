@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.*;
 
+import java.util.List;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -19,9 +21,10 @@ public class AuthValidationResponse {
 
     private String role;
 
+    private List<String> roles;
+
     @JsonAlias({"user_id", "userId", "id"})
     private Long userId;
 
     private String message;
 }
-

@@ -213,23 +213,26 @@ reporting-service/
 
 ## 5. Danh Sách RESTful API Endpoints
 
-Tất cả các API nghiệp vụ bắt buộc truyền header `Authorization: Bearer <TOKEN>`.
+Tất cả các API nghiệp vụ bắt buộc truyền header `Authorization: Bearer <TOKEN>` và trả về chuẩn thống nhất `ApiResponse<T>` (`{ timestamp, status, message, data }`) đồng bộ với `auth-service`, `product-service` và `order-service`.
+
+### 0. Health Check (Public):
+- `GET /reports/health` ➔ `200 OK` (`{"status": 200, "data": {"status": "UP", "service": "reporting-service", "port": "8084"}}`)
 
 ### 1. Báo cáo đơn hàng (`/reports/orders`):
 | Method | Endpoint | Mô tả | Mã HTTP thành công |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/reports/orders` | Tạo báo cáo tài chính cho đơn hàng dựa trên `orderId`. Tự động gọi Order Service và Product Service để tính toán và lưu cascade xuống `product_reports`. | `201 Created` |
+| `POST` | `/reports/orders` | Tạo báo cáo tài chính cho đơn hàng dựa trên `orderId` (hoặc `order_id`). Tự động gọi Order Service và Product Service (tự bóc wrapper `ApiResponse<T>`), tính toán và lưu cascade xuống `product_reports`. | `201 Created` |
 | `GET` | `/reports/orders` | Lấy danh sách tất cả các báo cáo đơn hàng (kèm danh sách chi tiết các mặt hàng con). | `200 OK` |
 | `GET` | `/reports/orders/{id}` | Lấy chi tiết báo cáo tài chính của một đơn hàng theo ID báo cáo. | `200 OK` |
-| `DELETE` | `/reports/orders/{id}` | Xóa một báo cáo đơn hàng (cascade xóa các báo cáo sản phẩm con liên quan). | `204 No Content` |
+| `DELETE` | `/reports/orders/{id}` | Xóa một báo cáo đơn hàng (cascade xóa các báo cáo sản phẩm con liên quan). | `200 OK` |
 
 ### 2. Báo cáo sản phẩm (`/reports/products`):
 | Method | Endpoint | Mô tả | Mã HTTP thành công |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/reports/products` | Tạo báo cáo sản phẩm mới (dữ liệu giá bán, giá vốn có thể lấy tự động từ Product Service). | `201 Created` |
+| `POST` | `/reports/products` | Tạo báo cáo sản phẩm mới (hỗ trợ cả `unitPrice`/`costPrice` tự động lấy từ Product Service và định dạng TH6 `product_id`, `total_sold`, `revenue`, `cost`). | `201 Created` |
 | `GET` | `/reports/products` | Lấy danh sách báo cáo sản phẩm (hỗ trợ query parameters: `?productId=...` hoặc `?orderReportId=...`). | `200 OK` |
 | `GET` | `/reports/products/{id}` | Lấy chi tiết báo cáo của một sản phẩm theo ID báo cáo. | `200 OK` |
-| `DELETE` | `/reports/products/{id}` | Xóa một báo cáo sản phẩm theo ID. | `204 No Content` |
+| `DELETE` | `/reports/products/{id}` | Xóa một báo cáo sản phẩm theo ID. | `200 OK` |
 
 ---
 

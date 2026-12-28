@@ -1,8 +1,9 @@
 package com.example.reporting.config;
 
 import com.example.reporting.client.AuthServiceClient;
+import com.example.reporting.dto.ApiResponse;
 import com.example.reporting.dto.AuthValidationResponse;
-import com.example.reporting.dto.ErrorResponse;
+import com.example.reporting.exception.ServiceUnavailableException;
 import com.example.reporting.exception.UnauthorizedException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
@@ -18,7 +19,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.time.LocalDateTime;
 
 @Component
 @RequiredArgsConstructor
@@ -33,13 +33,17 @@ public class AuthFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            return true;
+        }
         String path = request.getRequestURI();
-        // Whitelist Swagger UI, OpenAPI documentation, Actuator, H2 console, and root/error
         return path.startsWith("/swagger-ui")
                 || path.startsWith("/v3/api-docs")
                 || path.equals("/swagger-ui.html")
                 || path.startsWith("/h2-console")
                 || path.startsWith("/actuator")
+                || path.equals("/reports/health")
+                || path.equals("/health")
                 || path.equals("/error")
                 || path.equals("/favicon.ico");
     }
@@ -52,50 +56,43 @@ public class AuthFilter extends OncePerRequestFilter {
 
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             log.warn("Unauthorized access to {}: Missing or invalid Authorization header", request.getRequestURI());
-            writeUnauthorizedResponse(response, "Authorization header with Bearer token is required", request.getRequestURI());
+            writeErrorResponse(response, HttpStatus.UNAUTHORIZED, "Authorization header with Bearer token is required");
             return;
         }
 
         String token = authHeader.substring(7).trim();
         if (token.isEmpty()) {
-            writeUnauthorizedResponse(response, "Bearer token is empty", request.getRequestURI());
+            writeErrorResponse(response, HttpStatus.UNAUTHORIZED, "Bearer token is empty");
             return;
         }
 
         try {
             AuthValidationResponse validation = authServiceClient.validateToken(token);
             if (validation == null || !validation.isValid()) {
-                writeUnauthorizedResponse(response, "Invalid or expired token", request.getRequestURI());
+                writeErrorResponse(response, HttpStatus.UNAUTHORIZED, "Invalid or expired token");
                 return;
             }
 
-            // Store user and token in request attributes for downstream usage
             request.setAttribute(AUTH_USER_ATTR, validation);
             request.setAttribute(RAW_TOKEN_ATTR, authHeader);
 
             filterChain.doFilter(request, response);
         } catch (UnauthorizedException e) {
             log.warn("Auth Service rejected token: {}", e.getMessage());
-            writeUnauthorizedResponse(response, e.getMessage(), request.getRequestURI());
+            writeErrorResponse(response, HttpStatus.UNAUTHORIZED, e.getMessage());
+        } catch (ServiceUnavailableException e) {
+            log.error("Auth Service unavailable on {}: {}", request.getRequestURI(), e.getMessage());
+            writeErrorResponse(response, HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
         } catch (Exception e) {
             log.error("Authentication error on {}: {}", request.getRequestURI(), e.getMessage());
-            writeUnauthorizedResponse(response, "Authentication verification failed: " + e.getMessage(), request.getRequestURI());
+            writeErrorResponse(response, HttpStatus.UNAUTHORIZED, "Authentication verification failed: " + e.getMessage());
         }
     }
 
-    private void writeUnauthorizedResponse(HttpServletResponse response, String message, String path) throws IOException {
-        response.setStatus(HttpStatus.UNAUTHORIZED.value());
+    private void writeErrorResponse(HttpServletResponse response, HttpStatus status, String message) throws IOException {
+        response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-
-        ErrorResponse error = ErrorResponse.builder()
-                .timestamp(LocalDateTime.now())
-                .status(HttpStatus.UNAUTHORIZED.value())
-                .error("Unauthorized")
-                .message(message)
-                .path(path)
-                .build();
-
-        response.getWriter().write(objectMapper.writeValueAsString(error));
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().write(objectMapper.writeValueAsString(ApiResponse.error(status.value(), message)));
     }
 }
-
