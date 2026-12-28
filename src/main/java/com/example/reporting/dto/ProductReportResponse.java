@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Schema(description = "Product report details")
+@Schema(description = "Product report details including inventory stock and financial metrics")
 public class ProductReportResponse {
 
     @Schema(description = "Report item ID", example = "1")
@@ -24,8 +24,11 @@ public class ProductReportResponse {
     @Schema(description = "Product ID from Product Service", example = "101")
     private Long productId;
 
-    @Schema(description = "Product Name from Product Service (if enriched)", example = "Dell XPS 15")
+    @Schema(description = "Product Name enriched from Product Service", example = "Laptop Dell XPS 15")
     private String productName;
+
+    @Schema(description = "Current remaining inventory stock quantity from Product Service", example = "8")
+    private Integer stockQuantity;
 
     @Schema(description = "Total quantity sold", example = "2")
     private Integer totalSold;
@@ -43,4 +46,3 @@ public class ProductReportResponse {
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
 }
-

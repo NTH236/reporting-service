@@ -26,6 +26,12 @@ public class ProductReport {
     @Column(name = "product_id", nullable = false)
     private Long productId;
 
+    @Column(name = "product_name", length = 255)
+    private String productName;
+
+    @Column(name = "stock_quantity")
+    private Integer stockQuantity;
+
     @Column(name = "total_sold", nullable = false)
     private Integer totalSold;
 
@@ -60,4 +66,3 @@ public class ProductReport {
         }
     }
 }
-

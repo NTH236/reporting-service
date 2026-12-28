@@ -83,8 +83,15 @@ public class OrderReportServiceImpl implements OrderReportService {
             // item_profit = item_revenue - item_cost
             BigDecimal itemProfit = itemRevenue.subtract(itemCost).setScale(2, RoundingMode.HALF_UP);
 
+            String productName = (product != null && product.getName() != null)
+                    ? product.getName()
+                    : item.getProductName();
+            Integer stockQuantity = (product != null) ? product.getStockQuantity() : null;
+
             ProductReport productReport = ProductReport.builder()
                     .productId(productId)
+                    .productName(productName)
+                    .stockQuantity(stockQuantity)
                     .totalSold(quantity)
                     .revenue(itemRevenue)
                     .cost(itemCost)
@@ -144,6 +151,8 @@ public class OrderReportServiceImpl implements OrderReportService {
                         .id(pr.getId())
                         .orderReportId(entity.getId())
                         .productId(pr.getProductId())
+                        .productName(pr.getProductName())
+                        .stockQuantity(pr.getStockQuantity())
                         .totalSold(pr.getTotalSold())
                         .revenue(pr.getRevenue())
                         .cost(pr.getCost())

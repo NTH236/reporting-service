@@ -66,6 +66,8 @@ public class ProductReportServiceImpl implements ProductReportService {
 
         ProductReport report = ProductReport.builder()
                 .productId(productId)
+                .productName(product != null ? product.getName() : null)
+                .stockQuantity(product != null ? product.getStockQuantity() : null)
                 .totalSold(quantity)
                 .revenue(revenue)
                 .cost(cost)
@@ -125,6 +127,8 @@ public class ProductReportServiceImpl implements ProductReportService {
                 .id(entity.getId())
                 .orderReportId(entity.getOrderReport() != null ? entity.getOrderReport().getId() : null)
                 .productId(entity.getProductId())
+                .productName(entity.getProductName())
+                .stockQuantity(entity.getStockQuantity())
                 .totalSold(entity.getTotalSold())
                 .revenue(entity.getRevenue())
                 .cost(entity.getCost())

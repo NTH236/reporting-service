@@ -88,6 +88,7 @@ class ReportingControllerIntegrationTest {
                 .name("Laptop Dell XPS 15")
                 .unitPrice(new BigDecimal("1500.00"))
                 .costPrice(new BigDecimal("1100.00"))
+                .stockQuantity(8)
                 .build();
 
         when(orderServiceClient.getOrderById(eq(10L), anyString())).thenReturn(orderDto);
@@ -102,7 +103,9 @@ class ReportingControllerIntegrationTest {
                 .andExpect(jsonPath("$.data.orderId").value(10))
                 .andExpect(jsonPath("$.data.totalRevenue").value(3000.00))
                 .andExpect(jsonPath("$.data.totalCost").value(2200.00))
-                .andExpect(jsonPath("$.data.totalProfit").value(800.00));
+                .andExpect(jsonPath("$.data.totalProfit").value(800.00))
+                .andExpect(jsonPath("$.data.productReports[0].productName").value("Laptop Dell XPS 15"))
+                .andExpect(jsonPath("$.data.productReports[0].stockQuantity").value(8));
     }
 
     @Test

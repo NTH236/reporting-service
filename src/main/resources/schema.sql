@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS product_reports (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     order_report_id BIGINT,
     product_id BIGINT NOT NULL,
+    product_name VARCHAR(255),
+    stock_quantity INT,
     total_sold INT NOT NULL,
     revenue DECIMAL(10, 2) NOT NULL,
     cost DECIMAL(10, 2) NOT NULL,
@@ -19,4 +21,3 @@ CREATE TABLE IF NOT EXISTS product_reports (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_order_report FOREIGN KEY (order_report_id) REFERENCES orders_reports(id) ON DELETE CASCADE
 );
-
